@@ -23,8 +23,8 @@ jobs:
           GEMINI_CLI_TRUST_WORKSPACE: "true"
         run: |
           npm install -g @google/gemini-cli
-          CHANGED_FILES=$(git diff --name-only HEAD~1 HEAD -- . ':!package-lock.json' ':!yarn.lock' ':!*.min.js' ':!.github/workflows/ai-review.yml')
-          git diff HEAD~1 HEAD -- . ':!package-lock.json' ':!yarn.lock' ':!*.min.js' ':!.github/workflows/ai-review.yml' | head -c 15000 > /tmp/diff.txt
+          CHANGED_FILES=$(git diff --name-only HEAD~1 HEAD -- . ':!package-lock.json' ':!yarn.lock' ':!*.min.js' ':!.github/workflows/ai-review.yml' ':!.github/workflows/main.yml')
+          git diff HEAD~1 HEAD -- . ':!package-lock.json' ':!yarn.lock' ':!*.min.js' ':!.github/workflows/ai-review.yml' ':!.github/workflows/main.yml' | head -c 15000 > /tmp/diff.txt
           if [ -n "$CHANGED_FILES" ]; then
             gemini --yolo -m gemini-3.5-flash-lite -p "Hãy sửa trực tiếp các lỗi bảo mật và lỗi logic trong các file sau: $CHANGED_FILES. Chỉ sửa code, không giải thích dài dòng. Tham khảo git diff này: $(cat /tmp/diff.txt)" \
             || gemini --yolo -m gemini-2.5-flash -p "Hãy sửa trực tiếp các lỗi bảo mật và lỗi logic trong các file sau: $CHANGED_FILES. Chỉ sửa code, không giải thích dài dòng. Tham khảo git diff này: $(cat /tmp/diff.txt)"
