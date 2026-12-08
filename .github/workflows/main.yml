@@ -5,8 +5,7 @@ on:
       - main
 
 permissions:
-  contents: read
-  issues: write
+  contents: write
 
 jobs:
   review:
