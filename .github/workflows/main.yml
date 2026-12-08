@@ -1,4 +1,4 @@
-name: AI Code Review
+name: AI Code Review & Auto Fix
 on:
   push:
     branches:
@@ -15,7 +15,7 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: Run Gemini Review
+      - name: Run Gemini Review and Auto Fix
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -23,6 +23,13 @@ jobs:
           GEMINI_CLI_TRUST_WORKSPACE: "true"
         run: |
           npm install -g @google/gemini-cli
-          git diff HEAD~1 HEAD -- . ':!package-lock.json' ':!yarn.lock' ':!*.min.js' | head -c 15000 > diff.txt
-          gemini -m gemini-3.5-flash-lite -p "Bạn là chuyên gia review code. Hãy đọc đoạn git diff sau và chỉ ra các lỗi bảo mật, lỗi logic hoặc điểm cần tối ưu bằng tiếng Việt ngắn gọn, rõ ràng: $(cat diff.txt)" > review.md
-          gh api repos/${{ github.repository }}/commits/$COMMIT_SHA/comments -F body=@review.md
+          git diff HEAD~1 HEAD -- . ':!package-lock.json' ':!yarn.lock' ':!*.min.js' ':!.github/workflows/ai-review.yml' | head -c 15000 > diff.txt
+          gemini -m gemini-3.5-flash-lite -p "Hãy sửa trực tiếp các lỗi bảo mật và lỗi logic trong các file bị thay đổi theo git diff sau. Chỉ sửa code, không giải thích dài dòng: $(cat diff.txt)"
+          git status --porcelain > changes.txt
+          if [ -s changes.txt ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "fix: auto-fix issues detected by AI" -m "Co-authored-by: claude <noreply@anthropic.com>"
+            git push origin main
+          fi
