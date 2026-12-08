@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   review:
+    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,14 +20,16 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          COMMIT_SHA: ${{ github.sha }}
           GEMINI_CLI_TRUST_WORKSPACE: "true"
         run: |
           npm install -g @google/gemini-cli
-          git diff HEAD~1 HEAD -- . ':!package-lock.json' ':!yarn.lock' ':!*.min.js' ':!.github/workflows/ai-review.yml' | head -c 15000 > diff.txt
-          gemini -m gemini-3.5-flash-lite -p "Hãy sửa trực tiếp các lỗi bảo mật và lỗi logic trong các file bị thay đổi theo git diff sau. Chỉ sửa code, không giải thích dài dòng: $(cat diff.txt)"
-          git status --porcelain > changes.txt
-          if [ -s changes.txt ]; then
+          CHANGED_FILES=$(git diff --name-only HEAD~1 HEAD -- . ':!package-lock.json' ':!yarn.lock' ':!*.min.js' ':!.github/workflows/ai-review.yml')
+          git diff HEAD~1 HEAD -- . ':!package-lock.json' ':!yarn.lock' ':!*.min.js' ':!.github/workflows/ai-review.yml' | head -c 15000 > /tmp/diff.txt
+          if [ -n "$CHANGED_FILES" ]; then
+            gemini --yolo -m gemini-3.5-flash-lite -p "Hãy sửa trực tiếp các lỗi bảo mật và lỗi logic trong các file sau: $CHANGED_FILES. Chỉ sửa code, không giải thích dài dòng. Tham khảo git diff này: $(cat /tmp/diff.txt)" \
+            || gemini --yolo -m gemini-2.5-flash -p "Hãy sửa trực tiếp các lỗi bảo mật và lỗi logic trong các file sau: $CHANGED_FILES. Chỉ sửa code, không giải thích dài dòng. Tham khảo git diff này: $(cat /tmp/diff.txt)"
+          fi
+          if [ -n "$(git status --porcelain)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add -A
